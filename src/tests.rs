@@ -3,6 +3,7 @@
 mod tests {
     use crate::{config::Config, state::AppState};
     use axum_test::TestServer;
+    use serde_json::json;
     use sqlx::sqlite::SqlitePoolOptions;
     use std::sync::OnceLock;
     use tower_sessions_sqlx_store::SqliteStore;
@@ -80,23 +81,25 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_login_page_loads() {
+    async fn test_session_is_unauthenticated() {
         let server = create_test_app().await;
 
-        let response = server.get("/users/login/").await;
+        let response = server.get("/api/session").await;
 
         assert_eq!(response.status_code(), 200);
-        response.assert_text_contains("Login");
+        let body: serde_json::Value = response.json();
+        assert_eq!(body["authenticated"], false);
+        assert!(body["user"].is_null());
     }
 
     #[tokio::test]
-    async fn test_protected_route_redirects() {
+    async fn test_protected_api_requires_auth() {
         let server = create_test_app().await;
 
-        let response = server.get("/").await;
+        let response = server.get("/api/browse").await;
 
-        // Should redirect to login
-        assert_eq!(response.status_code(), 303);
+        assert_eq!(response.status_code(), 401);
+        response.assert_text_contains("Authentication required");
     }
 
     #[tokio::test]
@@ -104,10 +107,11 @@ mod tests {
         let server = create_test_app().await;
 
         let response = server
-            .post("/users/login/")
-            .form(&[("username", "invalid"), ("password", "wrong")])
+            .post("/api/login")
+            .json(&json!({ "username": "invalid", "password": "wrong" }))
             .await;
 
+        assert_eq!(response.status_code(), 401);
         response.assert_text_contains("Invalid username or password");
     }
 }

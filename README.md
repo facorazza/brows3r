@@ -1,6 +1,6 @@
 # BrowS3r
 
-A high-performance S3 file browser and manager built with Rust, Axum, and Askama templates. This is a complete rewrite of the Django-based BrowS3r application.
+An S3 file browser and manager built with a Rust/Axum API backend and a Vue 3 single-page frontend.
 
 ## Installation
 
@@ -11,13 +11,13 @@ git clone https://github.com/yourusername/brows3r.git
 cd brows3r
 ```
 
-1. Copy the example environment file:
+2. Copy the example environment file:
 
 ```bash
 cp .env.example .env
 ```
 
-1. Configure your environment variables in `.env`:
+3. Configure your environment variables in `.env`:
 
 ```env
 DATABASE_URL=postgres://username:password@localhost:5432/brows3r
@@ -30,7 +30,16 @@ S3_ACCESS_KEY_ID=minioadmin
 S3_ACCESS_KEY_SECRET=minioadmin
 ```
 
-1. Build and run:
+4. Build the Vue frontend:
+
+```bash
+cd frontend
+npm ci
+npm run build
+cd ..
+```
+
+5. Build and run the Rust backend:
 
 ```bash
 cargo build --release
@@ -38,6 +47,17 @@ cargo run --release
 ```
 
 The application will be available at `http://localhost:8000`.
+
+### Frontend Development
+
+Run the Vite dev server on `http://localhost:5173`; API requests are proxied to the Rust backend on port `8000`:
+
+```bash
+cd frontend
+npm run dev
+```
+
+The backend serves the built frontend from `frontend/dist` by default. Override this directory with the `FRONTEND_DIST` environment variable.
 
 ### Building with LDAP Support
 
@@ -83,17 +103,20 @@ cargo clippy
 
 # Check without building
 cargo check
+
+# Frontend type check and production build
+cd frontend && npm run build
 ```
 
 ## Docker Deployment
 
-### Build the Docker image
+The Docker image builds both the Vue frontend and the Rust backend.
 
 ```bash
-docker build -f Dockerfile.rust -t brows3r:latest .
+docker build -t brows3r:latest .
 ```
 
-### Run with Docker
+Run with Docker:
 
 ```bash
 docker run -d \
@@ -110,21 +133,24 @@ docker run -d \
 
 ## API Routes
 
+### Auth Routes
+
+- `GET /api/session` - Return the current session user, if any
+- `POST /api/login` - Authenticate with `{ "username", "password" }`
+- `POST /api/logout` - Destroy the current session
+
 ### Browser Routes (Protected)
 
-- `GET /` - List root directory
-- `GET /{path}` - List directory contents
-- `POST /create-directory/` - Create new directory
-- `DELETE /delete/{path}` - Delete file or directory
-- `GET /download/{path}` - Download file
-- `POST /upload/` - Upload file (max 100MB)
+- `GET /api/browse` - List root directory
+- `GET /api/browse/{path}` - List directory contents
+- `POST /api/directories` - Create a directory (`{ "path", "new_dir" }`)
+- `DELETE /api/objects/{path}` - Delete a file, or a directory when the path ends with `/`
+- `GET /api/download/{path}` - Download a file
+- `POST /api/upload` - Upload a file using multipart fields `path` and `file` (max 100MB)
 
 ### User Routes
 
-- `GET /users/login/` - Login form
-- `POST /users/login/` - Process login
-- `GET /users/logout/` - Logout
-- `GET /users/` - List users (protected)
+- `GET /api/users` - List users (protected)
 
 ### Health & Metrics Routes
 
@@ -138,6 +164,7 @@ docker run -d \
 |----------|----------|---------|-------------|
 | `DATABASE_URL` | Yes | `postgres://localhost/brows3r` | PostgreSQL connection string |
 | `SECRET_KEY` | Yes | - | Secret key for session signing (min 32 chars) |
+| `FRONTEND_DIST` | No | `frontend/dist` | Directory containing the built Vue frontend |
 | `S3_URL` | Yes | - | S3 endpoint URL |
 | `S3_REGION` | Yes | - | S3 region |
 | `S3_BUCKET` | Yes | - | S3 bucket name |
@@ -150,5 +177,3 @@ docker run -d \
 | `AUTH_LDAP_GROUP_SEARCH` | No* | - | LDAP group search base |
 
 *Required when using the `ldap` feature
-
-```

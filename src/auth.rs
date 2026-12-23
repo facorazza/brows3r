@@ -1,14 +1,17 @@
 use axum::{
+    Json,
     extract::{Request, State},
+    http::StatusCode,
     middleware::Next,
-    response::{IntoResponse, Redirect, Response},
+    response::{IntoResponse, Response},
 };
+use serde_json::json;
 use tower_sessions::Session;
 use uuid::Uuid;
 
 use crate::{error::AppError, models::User, state::AppState};
 
-const USER_ID_KEY: &str = "user_id";
+pub(crate) const USER_ID_KEY: &str = "user_id";
 
 #[allow(clippy::result_large_err)] // Response is large but this is a middleware hot path
 pub async fn require_auth<DB: sqlx::Database>(
@@ -33,7 +36,11 @@ where
             .await
             .map_err(|e| {
                 tracing::error!("Database error checking user {}: {:?}", user_id, e);
-                Redirect::to("/users/login").into_response()
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({ "error": "Database error" })),
+                )
+                    .into_response()
             })?;
 
         if let Some(user) = user {
@@ -42,8 +49,11 @@ where
         }
     }
 
-    // Not authenticated, redirect to login
-    Ok(Redirect::to(&format!("/users/login?next={}", request.uri().path())).into_response())
+    Ok((
+        StatusCode::UNAUTHORIZED,
+        Json(json!({ "error": "Authentication required" })),
+    )
+        .into_response())
 }
 
 pub async fn authenticate_user<DB: sqlx::Database>(

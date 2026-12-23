@@ -13,7 +13,6 @@ tokio = { version = "1", features = ["full"] }
 tower-http = { version = "0.7", features = ["fs", "trace", "compression-gzip"] }
 tower-sessions = { version = "0.15", features = ["signed"] }
 tower-sessions-sqlx-store = { version = "0.16", features = ["postgres"] }
-askama = { version = "0.16" }
 sqlx = { version = "0.9", features = [
     "chrono",
     "macros",

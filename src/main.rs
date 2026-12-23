@@ -5,19 +5,22 @@ mod handlers;
 mod models;
 mod s3;
 mod state;
-mod templates;
 
 #[cfg(test)]
 mod tests;
 
 use axum::{
     Router, middleware,
-    routing::{get, post},
+    routing::{delete, get, post},
 };
 use sqlx::postgres::PgPool;
 use std::net::SocketAddr;
 use time::Duration;
-use tower_http::{compression::CompressionLayer, trace::TraceLayer};
+use tower_http::{
+    compression::CompressionLayer,
+    services::{ServeDir, ServeFile},
+    trace::TraceLayer,
+};
 use tower_sessions::{Expiry, SessionManagerLayer, session_store::SessionStore};
 use tower_sessions_sqlx_store::PostgresStore;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
@@ -46,31 +49,34 @@ where
         .with_expiry(Expiry::OnInactivity(Duration::hours(24)));
 
     let protected_routes = Router::new()
-        .route("/", get(browser::list::<DB>))
-        .route("/{*path}", get(browser::list::<DB>))
-        .route("/create-directory/", post(browser::create_directory::<DB>))
-        .route(
-            "/delete/{*path}",
-            get(browser::delete::<DB>).delete(browser::delete::<DB>),
-        )
-        .route("/download/{*path}", get(browser::download::<DB>))
-        .route("/upload/", post(browser::upload::<DB>))
-        .route("/users/", get(users::user_list::<DB>))
+        .route("/api/browse", get(browser::list::<DB>))
+        .route("/api/browse/{*path}", get(browser::list::<DB>))
+        .route("/api/directories", post(browser::create_directory::<DB>))
+        .route("/api/objects/{*path}", delete(browser::delete::<DB>))
+        .route("/api/download/{*path}", get(browser::download::<DB>))
+        .route("/api/upload", post(browser::upload::<DB>))
+        .route("/api/users", get(users::user_list::<DB>))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
             require_auth::<DB>,
         ));
 
+    let public_api = Router::new()
+        .route("/api/session", get(users::session::<DB>))
+        .route("/api/login", post(users::login::<DB>))
+        .route("/api/logout", post(users::logout));
+
+    let frontend_dist =
+        std::env::var("FRONTEND_DIST").unwrap_or_else(|_| "frontend/dist".to_string());
+    let index_file = format!("{}/index.html", frontend_dist);
+
     Router::new()
         .merge(protected_routes)
-        .route(
-            "/users/login/",
-            get(users::login_form).post(users::login::<DB>),
-        )
-        .route("/users/logout/", get(users::logout))
+        .merge(public_api)
         .route("/health", get(health::health_check))
         .route("/ready", get(health::readiness_check::<DB>))
         .route("/metrics", get(health::metrics::<DB>))
+        .fallback_service(ServeDir::new(frontend_dist).fallback(ServeFile::new(index_file)))
         .layer(CompressionLayer::new())
         .layer(TraceLayer::new_for_http())
         .layer(session_layer)

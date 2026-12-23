@@ -9,6 +9,8 @@ Thumbs.db
 .git
 
 target/
+frontend/node_modules/
+frontend/dist/
 
 .env
 .env.local

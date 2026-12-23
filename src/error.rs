@@ -1,17 +1,17 @@
-use askama::Template;
 use axum::{
+    Json,
     http::StatusCode,
-    response::{Html, IntoResponse, Response},
+    response::{IntoResponse, Response},
 };
+use serde_json::json;
 use std::fmt;
-
-use crate::templates::ErrorTemplate;
 
 #[derive(Debug)]
 pub enum AppError {
     Database(sqlx::Error),
     S3Generic(String),
     Authentication,
+    BadRequest(String),
     NotFound,
     Internal(String),
     #[cfg(feature = "ldap")]
@@ -24,6 +24,7 @@ impl fmt::Display for AppError {
             AppError::Database(e) => write!(f, "Database error: {}", e),
             AppError::S3Generic(e) => write!(f, "S3 error: {}", e),
             AppError::Authentication => write!(f, "Authentication failed"),
+            AppError::BadRequest(e) => write!(f, "Bad request: {}", e),
             AppError::NotFound => write!(f, "Resource not found"),
             AppError::Internal(e) => write!(f, "Internal error: {}", e),
             #[cfg(feature = "ldap")]
@@ -36,12 +37,11 @@ impl std::error::Error for AppError {}
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
-        let (status, title, message) = match self {
+        let (status, message) = match self {
             AppError::Database(e) => {
                 tracing::error!("Database error: {:?}", e);
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,
-                    "Database Error".to_string(),
                     "An error occurred while accessing the database.".to_string(),
                 )
             }
@@ -49,25 +49,22 @@ impl IntoResponse for AppError {
                 tracing::error!("S3 error: {}", e);
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,
-                    "Storage Error".to_string(),
                     "An error occurred while accessing storage.".to_string(),
                 )
             }
             AppError::Authentication => (
                 StatusCode::UNAUTHORIZED,
-                "Authentication Failed".to_string(),
-                "Invalid credentials or session expired.".to_string(),
+                "Invalid username or password".to_string(),
             ),
+            AppError::BadRequest(e) => (StatusCode::BAD_REQUEST, e),
             AppError::NotFound => (
                 StatusCode::NOT_FOUND,
-                "Not Found".to_string(),
                 "The requested resource was not found.".to_string(),
             ),
             AppError::Internal(e) => {
                 tracing::error!("Internal error: {}", e);
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,
-                    "Internal Server Error".to_string(),
                     "An unexpected error occurred.".to_string(),
                 )
             }
@@ -76,22 +73,12 @@ impl IntoResponse for AppError {
                 tracing::error!("LDAP error: {:?}", e);
                 (
                     StatusCode::INTERNAL_SERVER_ERROR,
-                    "Authentication Error".to_string(),
                     "An error occurred during authentication.".to_string(),
                 )
             }
         };
 
-        let template = ErrorTemplate {
-            status_code: status.as_u16(),
-            title,
-            message,
-        };
-
-        match template.render() {
-            Ok(html) => (status, Html(html)).into_response(),
-            Err(_) => (status, "An error occurred").into_response(),
-        }
+        (status, Json(json!({ "error": message }))).into_response()
     }
 }
 
