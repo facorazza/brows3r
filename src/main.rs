@@ -33,7 +33,7 @@ fn build_router<DB, S>(state: AppState<DB>, session_store: S) -> Router
 where
     DB: sqlx::Database,
     for<'c> &'c mut DB::Connection: sqlx::Executor<'c, Database = DB>,
-    for<'q> <DB as sqlx::Database>::Arguments<'q>: sqlx::IntoArguments<'q, DB>,
+    <DB as sqlx::Database>::Arguments: sqlx::IntoArguments<DB>,
     for<'r> crate::models::User: sqlx::FromRow<'r, DB::Row>,
     for<'q> uuid::Uuid: sqlx::Encode<'q, DB> + sqlx::Type<DB>,
     for<'q> &'q str: sqlx::Encode<'q, DB>,

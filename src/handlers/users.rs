@@ -21,7 +21,7 @@ pub async fn user_list<DB: sqlx::Database>(
 ) -> Result<Html<String>, AppError>
 where
     for<'c> &'c mut DB::Connection: sqlx::Executor<'c, Database = DB>,
-    for<'q> <DB as sqlx::Database>::Arguments<'q>: sqlx::IntoArguments<'q, DB>,
+    <DB as sqlx::Database>::Arguments: sqlx::IntoArguments<DB>,
     for<'r> User: sqlx::FromRow<'r, DB::Row>,
 {
     let users = sqlx::query_as::<_, User>("SELECT * FROM users ORDER BY username")
@@ -77,7 +77,7 @@ pub async fn login<DB: sqlx::Database>(
 ) -> Result<impl IntoResponse, AppError>
 where
     for<'c> &'c mut DB::Connection: sqlx::Executor<'c, Database = DB>,
-    for<'q> <DB as sqlx::Database>::Arguments<'q>: sqlx::IntoArguments<'q, DB>,
+    <DB as sqlx::Database>::Arguments: sqlx::IntoArguments<DB>,
     for<'r> User: sqlx::FromRow<'r, DB::Row>,
     for<'q> &'q str: sqlx::Encode<'q, DB>,
     for<'q> String: sqlx::Encode<'q, DB> + sqlx::Type<DB>,

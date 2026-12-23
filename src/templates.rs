@@ -13,6 +13,7 @@ pub struct BrowserListTemplate {
 #[template(path = "users/login.html")]
 pub struct LoginTemplate {
     pub error: Option<String>,
+    #[allow(dead_code)]
     pub next: Option<String>,
 }
 

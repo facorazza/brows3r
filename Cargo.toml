@@ -8,32 +8,22 @@ default = []
 ldap = ["ldap3"]
 
 [dependencies]
-# Web framework
-axum = { version = "0.8.8", features = ["macros", "multipart"] }
-tokio = { version = "1.48.0", features = ["full"] }
-tower-http = { version = "0.7.0", features = [
-    "fs",
-    "trace",
-    "compression-gzip",
-] }
-tower-sessions = { version = "0.14.0", features = ["signed"] }
-tower-sessions-sqlx-store = { version = "0.15.0", features = ["postgres"] }
-
-# Templating
-askama = { version = "0.16.0" }
-
-# Database
-sqlx = { version = "0.8.6", features = [
+axum = { version = "0.8", features = ["macros", "multipart"] }
+tokio = { version = "1", features = ["full"] }
+tower-http = { version = "0.7", features = ["fs", "trace", "compression-gzip"] }
+tower-sessions = { version = "0.15", features = ["signed"] }
+tower-sessions-sqlx-store = { version = "0.16", features = ["postgres"] }
+askama = { version = "0.16" }
+sqlx = { version = "0.9", features = [
+    "chrono",
     "macros",
     "migrate",
     "postgres",
-    "runtime-tokio-rustls",
+    "runtime-tokio",
+    "tls-rustls",
     "uuid",
-    "chrono",
 ] }
-
-# S3
-aws-config = { version = "1.8.12", features = ["behavior-version-latest"] }
+aws-config = { version = "1", features = ["behavior-version-latest"] }
 aws-sdk-s3 = { version = "1.143.0", default-features = false, features = [
     "behavior-version-latest",
     "sigv4a",
@@ -41,39 +31,21 @@ aws-sdk-s3 = { version = "1.143.0", default-features = false, features = [
     "default-https-client",
     "rt-tokio",
 ] }
-
-# Serialization
-serde = { version = "1.0.228", features = ["derive"] }
-serde_json = "1.0.148"
-
-# Logging
-tracing = "0.1.44"
-tracing-subscriber = { version = "0.3.22", features = ["env-filter"] }
-
-# Metrics
-metrics = "0.24.3"
-metrics-exporter-prometheus = "0.18.1"
-
-# Environment
-dotenvy = "0.15.7"
-
-# Error handling
-anyhow = "1.0.100"
-
-# LDAP (optional feature)
-ldap3 = { version = "0.12.1", optional = true }
-
-# Password hashing
-argon2 = "0.5.3"
-
-# Time
-chrono = { version = "0.4.42", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+metrics = "0.25"
+metrics-exporter-prometheus = "0.19"
+dotenvy = "0.15"
+anyhow = "1"
+ldap3 = { version = "0.12", optional = true }
+argon2 = "0.6"
+chrono = { version = "0.4", features = ["serde"] }
 time = "0.3"
-
-# UUID
-uuid = { version = "1.11", features = ["v4", "serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
 
 [dev-dependencies]
-axum-test = "21.0.0"
-sqlx = { version = "0.8.6", features = ["sqlite"] }
-tower-sessions-sqlx-store = { version = "0.15.0", features = ["sqlite"] }
+axum-test = "21"
+sqlx = { version = "0.9", features = ["sqlite"] }
+tower-sessions-sqlx-store = { version = "0.16", features = ["sqlite"] }

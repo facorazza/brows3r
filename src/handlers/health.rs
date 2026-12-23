@@ -16,7 +16,7 @@ pub async fn readiness_check<DB: sqlx::Database>(
 ) -> impl IntoResponse
 where
     for<'c> &'c mut DB::Connection: sqlx::Executor<'c, Database = DB>,
-    for<'q> <DB as sqlx::Database>::Arguments<'q>: sqlx::IntoArguments<'q, DB>,
+    <DB as sqlx::Database>::Arguments: sqlx::IntoArguments<DB>,
 {
     metrics::counter!("readiness_check_total").increment(1);
 
